@@ -39,6 +39,7 @@ export function UploadZone({ onUpload, disabled }: UploadZoneProps) {
 
   return (
     <div
+      data-testid="upload-drop-zone"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);

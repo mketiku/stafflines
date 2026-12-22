@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 // Minimal valid WAV: 8000 Hz, mono, 8-bit PCM, 8 silent samples
 const WAV_BYTES = Buffer.from([
@@ -108,7 +108,9 @@ async function uploadViaDrop(
     },
     [Array.from(WAV_BYTES), name]
   );
-  await page.locator('.border-dashed').dispatchEvent('drop', { dataTransfer });
+  await page
+    .getByTestId('upload-drop-zone')
+    .dispatchEvent('drop', { dataTransfer });
 }
 
 // WaveSurfer may decode the tiny WAV (shows trim zone) or error (goes straight to
@@ -135,22 +137,18 @@ async function seedHistory(
   page: import('@playwright/test').Page,
   entries: { filename: string; hash: string; musicxml: string }[]
 ) {
-  await page.evaluate((data) => {
-    localStorage.setItem(
-      'stafflines-history',
-      JSON.stringify(
-        data.map((e) => ({ ...e, date: new Date().toISOString() }))
-      )
-    );
-  }, entries);
-  await page.reload();
+  const payload = JSON.stringify(
+    entries.map((e) => ({ ...e, date: new Date().toISOString() }))
+  );
+  await page.addInitScript((serialized) => {
+    localStorage.setItem('stafflines-history', serialized);
+  }, payload);
+  await page.goto('/');
 }
 
 test.describe('stafflines', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    // Wipe localStorage so history from one test never bleeds into the next
-    await page.evaluate(() => localStorage.clear());
   });
 
   // ─── Landing page ────────────────────────────────────────────────────────────
@@ -197,7 +195,7 @@ test.describe('stafflines', () => {
       return dt;
     });
     await page
-      .locator('.border-dashed')
+      .getByTestId('upload-drop-zone')
       .dispatchEvent('drop', { dataTransfer });
 
     // App must stay on idle — no state transition
@@ -216,7 +214,7 @@ test.describe('stafflines', () => {
       page.getByRole('heading', { name: /Select a region to transcribe/i })
     ).toBeVisible({ timeout: 5000 });
 
-    await page.getByText('Cancel').click();
+    await page.getByRole('button', { name: /^Cancel$/i }).click();
 
     await expect(page.getByText('Drop your audio file here')).toBeVisible();
   });
@@ -237,7 +235,7 @@ test.describe('stafflines', () => {
     await confirmTranscription(page);
 
     // Spinner must appear while the response is in-flight
-    await expect(page.locator('.animate-spin').first()).toBeVisible({
+    await expect(page.getByTestId('transcription-spinner')).toBeVisible({
       timeout: 5000,
     });
     // At least one stage label must show
@@ -395,7 +393,7 @@ test.describe('stafflines', () => {
       },
     ]);
 
-    await page.getByText('archive-piece.mp3').click();
+    await page.getByRole('button', { name: /archive-piece\.mp3/i }).click();
 
     await expect(page.getByText('Sheet music generated')).toBeVisible({
       timeout: 5000,
