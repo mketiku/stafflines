@@ -233,7 +233,12 @@ export default function App() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center justify-center gap-6 py-24"
             >
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-line border-t-gold" />
+              <div
+                role="status"
+                aria-label="Transcribing audio"
+                data-testid="transcription-spinner"
+                className="h-10 w-10 animate-spin rounded-full border-2 border-line border-t-gold"
+              />
               <div className="text-center">
                 <p className="text-ink-dim">
                   {STAGE_LABELS[state.stage] ?? 'Processing…'}
